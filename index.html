@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tracker Pomodoro</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --panel-bg: #1e1e1e;
+            --text-main: #ffffff;
+            --text-muted: #a0a0a0;
+            --work-color: #ff5252;
+            --break-color: #4caf50;
+            --btn-hover: #333333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background-color: var(--panel-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        }
+
+        h1, h2, h3 {
+            text-align: center;
+            margin-top: 0;
+        }
+
+        /* TIMER SECTION */
+        .timer-display {
+            font-size: 80px;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+            color: var(--work-color);
+            transition: color 0.3s ease;
+        }
+
+        .timer-display.break-mode {
+            color: var(--break-color);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        button {
+            background-color: #2c2c2c;
+            color: var(--text-main);
+            border: 1px solid #444;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--btn-hover);
+        }
+
+        button.primary {
+            background-color: var(--work-color);
+            border-color: var(--work-color);
+            font-weight: bold;
+        }
+
+        button.primary:hover {
+            background-color: #ff3333;
+        }
+
+        /* SETTINGS */
+        .settings {
+            display: flex;
+            justify-content: space-between;
+            background-color: #252525;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        .settings label {
+            display: flex;
+            flex-direction: column;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .settings input {
+            background-color: #121212;
+            color: white;
+            border: 1px solid #444;
+            padding: 8px;
+            border-radius: 4px;
+            margin-top: 5px;
+            width: 80px;
+            text-align: center;
+        }
+
+        /* TASKS SECTION */
+        .task-input-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .task-input-container input[type="text"] {
+            flex-grow: 1;
+            padding: 12px;
+            background-color: #121212;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+
+        .task-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #252525;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+
+        .task-item.completed span.task-text {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .task-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .task-stats {
+            font-size: 12px;
+            background-color: #444;
+            padding: 4px 8px;
+            border-radius: 12px;
+        }
+
+        /* GLOBAL STATS */
+        .stats-container {
+            margin-top: 30px;
+            border-top: 1px solid #444;
+            padding-top: 20px;
+            display: flex;
+            justify-content: space-around;
+        }
+
+        .stat-box {
+            text-align: center;
+        }
+
+        .stat-box .number {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--work-color);
+        }
+
+        .stat-box .label {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Pomodoro Tracker</h2>
+
+    <div class="settings">
+        <label>
+            Travail (min)
+            <input type="number" id="workDuration" value="27" min="1">
+        </label>
+        <label>
+            Repos (min)
+            <input type="number" id="breakDuration" value="3" min="1">
+        </label>
+    </div>
+
+    <div class="timer-display" id="timerDisplay">27:00</div>
+    <div style="text-align: center; margin-bottom: 15px; color: var(--text-muted);" id="statusText">Prêt à travailler</div>
+
+    <div class="controls">
+        <button id="startBtn" class="primary">Démarrer</button>
+        <button id="pauseBtn">Pause</button>
+        <button id="resetBtn">Réinitialiser</button>
+    </div>
+
+    <div class="task-section">
+        <h3>Tâches</h3>
+        <div class="task-input-container">
+            <input type="text" id="newTaskInput" placeholder="Que devez-vous faire ?">
+            <button id="addTaskBtn">Ajouter</button>
+        </div>
+        <ul class="task-list" id="taskList">
+            <!-- Les tâches apparaîtront ici -->
+        </ul>
+    </div>
+
+    <div class="stats-container">
+        <div class="stat-box">
+            <div class="number" id="statToday">0</div>
+            <div class="label">Pomodoros Aujourd'hui</div>
+        </div>
+        <div class="stat-box">
+            <div class="number" id="statMonth">0</div>
+            <div class="label">Pomodoros ce Mois</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- VARIABLES D'ÉTAT ---
+    let timer;
+    let timeLeft = 27 * 60;
+    let isRunning = false;
+    let isWorkPhase = true;
+    let tasks = JSON.parse(localStorage.getItem('pomodoroTasks')) || [];
+    let stats = JSON.parse(localStorage.getItem('pomodoroStats')) || [];
+    let activeTaskId = null;
+
+    // --- ÉLÉMENTS DU DOM ---
+    const timerDisplay = document.getElementById('timerDisplay');
+    const statusText = document.getElementById('statusText');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const workDurationInput = document.getElementById('workDuration');
+    const breakDurationInput = document.getElementById('breakDuration');
+    const newTaskInput = document.getElementById('newTaskInput');
+    const addTaskBtn = document.getElementById('addTaskBtn');
+    const taskList = document.getElementById('taskList');
+    const statToday = document.getElementById('statToday');
+    const statMonth = document.getElementById('statMonth');
+
+    // --- DEMANDER LA PERMISSION POUR LES NOTIFICATIONS ---
+    if ("Notification" in window) {
+        Notification.requestPermission();
+    }
+
+    // --- INITIALISATION ---
+    function init() {
+        updateTimerDisplay();
+        renderTasks();
+        updateStats();
+        
+        // Assigner la première tâche non complétée comme active si elle existe
+        const firstUncompletedTask = tasks.find(t => !t.completed);
+        if (firstUncompletedTask) {
+            activeTaskId = firstUncompletedTask.id;
+        }
+    }
+
+    // --- GESTION DU MINUTEUR ---
+    function updateTimerDisplay() {
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        timerDisplay.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        document.title = `${timerDisplay.textContent} - Pomodoro`;
+    }
+
+    function toggleTimer() {
+        if (isRunning) return;
+        
+        if (isWorkPhase && tasks.length === 0) {
+            alert("Veuillez d'abord ajouter une tâche avant de lancer un Pomodoro.");
+            newTaskInput.focus();
+            return;
+        }
+
+        // Si aucune tâche n'est active, prendre la première non complétée
+        if (isWorkPhase && !activeTaskId) {
+            const firstUncompletedTask = tasks.find(t => !t.completed);
+            if (firstUncompletedTask) {
+                activeTaskId = firstUncompletedTask.id;
+            } else {
+                alert("Toutes les tâches sont terminées. Ajoutez-en une nouvelle.");
+                return;
+            }
+        }
+
+        isRunning = true;
+        statusText.textContent = isWorkPhase ? "En plein travail..." : "Pause bien méritée...";
+        
+        timer = setInterval(() => {
+            timeLeft--;
+            updateTimerDisplay();
+
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                isRunning = false;
+                handlePhaseEnd();
+            }
+        }, 1000);
+    }
+
+    function pauseTimer() {
+        clearInterval(timer);
+        isRunning = false;
+        statusText.textContent = "En pause...";
+    }
+
+    function resetTimer() {
+        clearInterval(timer);
+        isRunning = false;
+        isWorkPhase = true;
+        timeLeft = parseInt(workDurationInput.value) * 60;
+        timerDisplay.classList.remove('break-mode');
+        statusText.textContent = "Prêt à travailler";
+        updateTimerDisplay();
+    }
+
+    function handlePhaseEnd() {
+        notifyUser(isWorkPhase ? "Pomodoro terminé !" : "La pause est finie, au travail !");
+        
+        if (isWorkPhase) {
+            // Enregistrer la session de travail
+            recordPomodoro();
+            
+            // Préparer la pause
+            isWorkPhase = false;
+            timeLeft = parseInt(breakDurationInput.value) * 60;
+            timerDisplay.classList.add('break-mode');
+            statusText.textContent = "C'est l'heure de la pause. Cliquez sur Démarrer.";
+        } else {
+            // Revenir au travail
+            isWorkPhase = true;
+            timeLeft = parseInt(workDurationInput.value) * 60;
+            timerDisplay.classList.remove('break-mode');
+            statusText.textContent = "Prêt à travailler. Cliquez sur Démarrer.";
+        }
+        updateTimerDisplay();
+    }
+
+    function notifyUser(message) {
+        if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("Tracker Pomodoro", { body: message });
+        } else {
+            alert(message);
+        }
+    }
+
+    // --- GESTION DES TÂCHES ---
+    function addTask() {
+        const text = newTaskInput.value.trim();
+        if (!text) return;
+
+        const newTask = {
+            id: Date.now(),
+            text: text,
+            pomodoros: 0,
+            completed: false
+        };
+
+        tasks.push(newTask);
+        if (!activeTaskId) activeTaskId = newTask.id; // Devient la tâche active
+        
+        saveTasks();
+        renderTasks();
+        newTaskInput.value = '';
+    }
+
+    function toggleTaskCompletion(id) {
+        const task = tasks.find(t => t.id === id);
+        if (task) {
+            task.completed = !task.completed;
+            if (task.completed && activeTaskId === id) {
+                activeTaskId = null; // Désélectionner si on vient de la finir
+            }
+            saveTasks();
+            renderTasks();
+        }
+    }
+
+    function deleteTask(id) {
+        tasks = tasks.filter(t => t.id !== id);
+        if (activeTaskId === id) activeTaskId = null;
+        saveTasks();
+        renderTasks();
+    }
+
+    function renderTasks() {
+        taskList.innerHTML = '';
+        tasks.forEach(task => {
+            const li = document.createElement('li');
+            li.className = `task-item ${task.completed ? 'completed' : ''}`;
+            
+            // Marquer la tâche active visuellement
+            if (task.id === activeTaskId && !task.completed) {
+                li.style.borderLeft = "4px solid var(--work-color)";
+            } else {
+                li.style.borderLeft = "4px solid transparent";
+            }
+
+            li.innerHTML = `
+                <div class="task-left">
+                    <input type="checkbox" class="task-checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTaskCompletion(${task.id})">
+                    <span class="task-text" style="cursor: pointer" onclick="setActiveTask(${task.id})">${task.text}</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span class="task-stats">🍅 ${task.pomodoros}</span>
+                    <button style="padding: 2px 6px; font-size: 12px;" onclick="deleteTask(${task.id})">✖</button>
+                </div>
+            `;
+            taskList.appendChild(li);
+        });
+    }
+
+    window.setActiveTask = function(id) {
+        const task = tasks.find(t => t.id === id);
+        if (task && !task.completed) {
+            activeTaskId = id;
+            renderTasks();
+        }
+    }
+
+    function saveTasks() {
+        localStorage.setItem('pomodoroTasks', JSON.stringify(tasks));
+    }
+
+    // --- STATISTIQUES ---
+    function recordPomodoro() {
+        // Ajouter aux stats globales
+        const now = new Date();
+        stats.push(now.toISOString());
+        localStorage.setItem('pomodoroStats', JSON.stringify(stats));
+
+        // Ajouter à la tâche active
+        if (activeTaskId) {
+            const task = tasks.find(t => t.id === activeTaskId);
+            if (task) {
+                task.pomodoros++;
+                saveTasks();
+                renderTasks();
+            }
+        }
+        updateStats();
+    }
+
+    function updateStats() {
+        const now = new Date();
+        const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+
+        let todayCount = 0;
+        let monthCount = 0;
+
+        stats.forEach(dateStr => {
+            const time = new Date(dateStr).getTime();
+            if (time >= startOfDay) todayCount++;
+            if (time >= startOfMonth) monthCount++;
+        });
+
+        statToday.textContent = todayCount;
+        statMonth.textContent = monthCount;
+    }
+
+    // --- ÉCOUTEURS D'ÉVÉNEMENTS ---
+    startBtn.addEventListener('click', toggleTimer);
+    pauseBtn.addEventListener('click', pauseTimer);
+    resetBtn.addEventListener('click', resetTimer);
+    addTaskBtn.addEventListener('click', addTask);
+    newTaskInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') addTask();
+    });
+
+    workDurationInput.addEventListener('change', () => {
+        if (!isRunning && isWorkPhase) resetTimer();
+    });
+
+    // Lancer l'initialisation
+    init();
+
+</script>
+</body>
+</html>
